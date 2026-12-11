@@ -1,0 +1,57 @@
+[project]
+name = "reversal-exercise"
+version = "0.1.0"
+description = "Experiments in arbitrary-precision integer reversal"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+reversal = "reversal_tools.terminal:main"
+
+[project.optional-dependencies]
+gmp = ["gmpy2>=2.2; implementation_name != 'graalpy'"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+bench = [
+    "pytest>=8",
+    "hypothesis>=6.170.33",
+    "pyperf>=2.10",
+]
+dev = [
+    {include-group = "bench"},
+    "ruff>=0.9",
+    "pyrefly>=0.45",
+    "matplotlib>=3.9",
+    "numpy>=2",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/reversal", "src/reversal_tools"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests", "benchmarks", "experiments", "pyproject.toml", "README.md", "uv.lock"]
+exclude = ["**/__pycache__/**", "**/*.pyc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+addopts = "-ra --strict-markers"
+markers = ["stress: large workloads with an explicit execution time limit"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".uv-cache", ".uv-python", ".venv-*", "benchmark-results"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "PLC0415"]
+
+[tool.pyrefly]
+python-version = "3.12"
+project-includes = ["src/**/*.py", "tests/**/*.py", "benchmarks/**/*.py", "experiments/*.py"]
+search-path = ["src", "."]
