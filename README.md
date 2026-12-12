@@ -41,8 +41,14 @@ includes it plus Matplotlib, NumPy, Ruff and Pyrefly.
 
 ## Start
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then run these
-commands from the repository root on macOS or Linux:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/). Then install 
+interpreters (also called VMs below) with uv by running:
+
+```sh
+uv python install cpython@3.12 pypy@3.12 graalpy@3.13
+```
+
+Run these commands from the repository root on macOS or Linux:
 
 ```sh
 export UV_PROJECT_ENVIRONMENT=.venv-cpython
@@ -64,7 +70,8 @@ UV_PROJECT_ENVIRONMENT=.venv-graalpy uv sync --locked --python graalpy@3.13 --no
 ```
 
 These overrides apply only to their individual commands. The CLI uses the three
-`.venv-<vm>` environments; only CPython needs plotting and development tools.
+`.venv-<vm>` environments; only CPython needs plotting and development tools. Run
+the tui, testing, benching commands, etc. from cpython venv.
 Use a recent uv with support for all three runtimes.
 
 The menu offers tests, benchmarks, reports and solution listing. Use it for
