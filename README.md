@@ -1,7 +1,7 @@
 # Integer reversal
 
-Compare decimal digit reversal algorithms on CPython, PyPy and GraalPy.
-The problem is to reverse integers according to this logic: `123 → 321`, `-120 → -21`, `0 → 0`.
+Compare decimal digit reversal algorithms on CPython, PyPy and GraalPy:
+`123 → 321`, `-120 → -21`, `0 → 0`.
 
 ## Overview
 
@@ -13,7 +13,7 @@ The problem is to reverse integers according to this logic: `123 → 321`, `-120
 | `gmp_slicing`, `gmp_bytes` | Use GMP conversion with different integer transport methods. |
 | `tuned.reverse` | Select the current VM's hybrid policy on CPython, PyPy or GraalPy. |
 
-The [technical report](report.pdf) in the project root examines each solution
+The [technical report](final_report.pdf) in the project root examines each solution
 theoretically and empirically, explains its design decisions, and describes the
 study's methodology and findings.
 
@@ -69,8 +69,10 @@ Use a recent uv with support for all three runtimes.
 
 The menu offers tests, benchmarks, reports and solution listing. Use it for
 interactive runs, or use direct commands to specify the report's workload settings.
-The examples below show basic usage; `--quick` does not reproduce report measurements.
-Supporting experiments run separately.
+The examples below show basic usage
+
+`--quick` does not reproduce report measurements and is present for a smoke check of 
+benchmarks working as intended.
 
 ```sh
 uv run --no-sync reversal list
@@ -78,16 +80,7 @@ uv run --no-sync reversal test --vm all --stress
 uv run --no-sync reversal bench --vm all --solution slicing --sizes 10 100 1000 --quick \
   --output benchmark-results/smoke --plot
 uv run --no-sync reversal report benchmark-results/smoke --plot benchmark-results/smoke/comparison.png
-
-# example for large sizes
-uv run --no-sync reversal bench --vm all \
-  --solution tuned.reverse --sizes 100000 \
-  --inputs 2 --processes 3 --timeout 3600 --plot \
-  --output benchmark-results/large-tuned
 ```
-
-An example workflow with explicit commands is: test, then bench each solution separately,
-then generate a report from raw runs via tui or explicit commands.
 
 Omit `--vm` for the current VM or `--solution` for all available solutions. Repeat
 `--solution` to select several, or use `--solution base` for standalone solutions.
@@ -106,6 +99,80 @@ Reports print numerical medians and optionally plot time and whole-process peak
 memory. Memory includes the runtime and libraries, not just algorithm allocations.
 JSON retains samples and metadata. Benchmark reports do not export CSV; redirect
 terminal output to save the printed report.
+
+## Repeating tech report results
+
+Below are commands with which you can reproduce benchmarking results stated in tech report.
+
+For base solutions:
+
+```sh
+# first test all just in case
+uv run --no-sync reversal test --vm all --stress --timeout 3600
+
+uv run --no-sync reversal bench \
+  --vm all --solution base --metrics time \
+  --sizes 10 100 1000 5000 \
+  --inputs 4 --pattern random --seed 1729 --processes 3 \
+  --timeout 3600 --output benchmark-results/report/base-time
+
+uv run --no-sync reversal bench \
+  --vm all --solution base --metrics memory \
+  --sizes 10 1000 20000 \
+  --inputs 4 --pattern random --seed 1729 --processes 3 \
+  --timeout 3600 --output benchmark-results/report/base-memory
+
+for vm in cpython pypy graalpy; do
+  uv run --no-sync reversal report \
+    "benchmark-results/report/base-time/${vm}-time.json" \
+    --plot "benchmark-results/report/base-time-${vm}.png"
+
+  uv run --no-sync reversal report \
+    "benchmark-results/report/base-memory/${vm}-memory.json" \
+    --plot "benchmark-results/report/base-memory-${vm}.png"
+done
+```
+
+For tuned hybrid solutions:
+
+```sh
+# first test all just in case
+uv run --no-sync reversal test --vm all --stress --timeout 3600
+
+uv run --no-sync reversal bench \
+  --vm cpython pypy --solution tuned.reverse --metrics time \
+  --sizes 10 100 1000 5000 20000 100000 1000000 \
+  --inputs 4 --pattern random --seed 1729 --processes 3 \
+  --timeout 3600 --output benchmark-results/report/tuned-time-cpython-pypy
+
+uv run --no-sync reversal bench \
+  --vm graalpy --solution tuned.reverse --metrics time \
+  --sizes 10 100 1000 5000 20000 100000 \
+  --inputs 4 --pattern random --seed 1729 --processes 3 \
+  --timeout 3600 --output benchmark-results/report/tuned-time-graalpy
+
+uv run --no-sync reversal bench \
+  --vm cpython pypy --solution tuned.reverse --metrics memory \
+  --sizes 10 1000 20000 100000 1000000 \
+  --inputs 4 --pattern random --seed 1729 --processes 3 \
+  --timeout 3600 --output benchmark-results/report/tuned-memory-cpython-pypy
+
+uv run --no-sync reversal bench \
+  --vm graalpy --solution tuned.reverse --metrics memory \
+  --sizes 10 1000 20000 100000 \
+  --inputs 4 --pattern random --seed 1729 --processes 3 \
+  --timeout 3600 --output benchmark-results/report/tuned-memory-graalpy
+
+uv run --no-sync reversal report \
+  benchmark-results/report/tuned-time-cpython-pypy \
+  benchmark-results/report/tuned-time-graalpy \
+  --plot benchmark-results/report/tuned-time.png
+
+uv run --no-sync reversal report \
+  benchmark-results/report/tuned-memory-cpython-pypy \
+  benchmark-results/report/tuned-memory-graalpy \
+  --plot benchmark-results/report/tuned-memory.png
+```
 
 ## Experiments
 
@@ -129,7 +196,7 @@ uv run --no-sync pyrefly check
 uv run --no-sync reversal test --vm all --stress
 ```
 
-Add public solution functions to `src/reversal/solutions.py`; prefix helpers with
+Add public solution functions to `src/reversal/solutions.py` if you wish to; prefix helpers with
 `_`. Shared tests and ordinary benchmarks pick up new solutions automatically.
 
 Build and install the library into a separate environment:
